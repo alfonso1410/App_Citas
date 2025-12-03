@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Citas - WebApp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-primary mb-4">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">📅 Sistema de Reservas Simple</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card shadow">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0 text-primary">Nueva Cita</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="form-cita">
+                            <div class="mb-3">
+                                <label class="form-label">Nombre del Cliente</label>
+                                <input type="text" id="nombre" class="form-control" placeholder="Ej: Juan Pérez" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Servicio</label>
+                                <select id="servicio" class="form-select" required>
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Consulta General">Consulta General</option>
+                                    <option value="Limpieza Dental">Limpieza Dental</option>
+                                    <option value="Ortodoncia">Ortodoncia</option>
+                                    <option value="Blanqueamiento">Blanqueamiento</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Fecha</label>
+                                <input type="date" id="fecha" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Hora</label>
+                                <input type="time" id="hora" class="form-control" required>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success">Agendar Cita</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 text-secondary">Agenda Actual</h5>
+                        <button class="btn btn-sm btn-outline-danger" onclick="borrarTodo()">Borrar Todo</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Hora</th>
+                                        <th>Fecha</th>
+                                        <th>Cliente</th>
+                                        <th>Servicio</th>
+                                        <th>Estado</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lista-citas">
+                                    </tbody>
+                            </table>
+                        </div>
+                        <p id="mensaje-vacio" class="text-center text-muted mt-3">No hay citas programadas.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Al cargar la página, mostrar las citas guardadas
+        document.addEventListener('DOMContentLoaded', mostrarCitas);
+
+        // Escuchar el envío del formulario
+        document.getElementById('form-cita').addEventListener('submit', function(e) {
+            e.preventDefault(); // Evitar que la página se recargue
+
+            // 1. Obtener valores
+            const cita = {
+                id: Date.now(), // ID único basado en el tiempo
+                nombre: document.getElementById('nombre').value,
+                servicio: document.getElementById('servicio').value,
+                fecha: document.getElementById('fecha').value,
+                hora: document.getElementById('hora').value
+            };
+
+            // 2. Guardar en LocalStorage (Base de datos del navegador)
+            agregarCitaStorage(cita);
+
+            // 3. Limpiar formulario y recargar tabla
+            this.reset();
+            mostrarCitas();
+        });
+
+        function agregarCitaStorage(cita) {
+            let citas = JSON.parse(localStorage.getItem('citas')) || [];
+            citas.push(cita);
+            // Ordenar por fecha y hora
+            citas.sort((a, b) => new Date(`${a.fecha}T${a.hora}`) - new Date(`${b.fecha}T${b.hora}`));
+            localStorage.setItem('citas', JSON.stringify(citas));
+        }
+
+        function mostrarCitas() {
+            const citas = JSON.parse(localStorage.getItem('citas')) || [];
+            const tabla = document.getElementById('lista-citas');
+            const mensaje = document.getElementById('mensaje-vacio');
+            
+            tabla.innerHTML = ''; // Limpiar tabla
+
+            if (citas.length > 0) {
+                mensaje.style.display = 'none';
+                citas.forEach(cita => {
+                    const row = `
+                        <tr>
+                            <td><strong>${cita.hora}</strong></td>
+                            <td>${cita.fecha}</td>
+                            <td>${cita.nombre}</td>
+                            <td><span class="badge bg-info text-dark">${cita.servicio}</span></td>
+                            <td><span class="badge bg-warning">Pendiente</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-danger" onclick="eliminarCita(${cita.id})">&times;</button>
+                            </td>
+                        </tr>
+                    `;
+                    tabla.innerHTML += row;
+                });
+            } else {
+                mensaje.style.display = 'block';
+            }
+        }
+
+        function eliminarCita(id) {
+            let citas = JSON.parse(localStorage.getItem('citas')) || [];
+            citas = citas.filter(cita => cita.id !== id);
+            localStorage.setItem('citas', JSON.stringify(citas));
+            mostrarCitas();
+        }
+
+        function borrarTodo() {
+            if(confirm('¿Estás seguro de borrar todas las citas?')) {
+                localStorage.removeItem('citas');
+                mostrarCitas();
+            }
+        }
+    </script>
+</body>
+</html>
